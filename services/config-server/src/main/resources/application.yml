@@ -1,0 +1,30 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+  cloud:
+    config:
+      server:
+        git:
+          # Point this to your own careerforge-config repository
+          uri: https://github.com/MuratErtik/CareerForgeConfigServer
+          default-label: main
+          clone-on-start: true
+          skip-ssl-validation: true
+          username: MuratErtik
+          password: ${GIT_TOKEN}
+
+
+
+# Symmetric key used to decrypt {cipher} values from the config repo.
+# Injected via environment variable; the fallback is for local dev only.
+encrypt:
+  key: ${ENCRYPT_KEY:local-dev-symmetric-key-change-me}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info

@@ -1,0 +1,72 @@
+name: careerforge-infra
+
+services:
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: careerforge-postgres
+    environment:
+      POSTGRES_USER: careerforge
+      POSTGRES_PASSWORD: careerforge   # local dev only, never a real secret
+      POSTGRES_DB: careerforge         # default admin database
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careerforge"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - careerforge
+
+  # Identity and access management (OAuth2 / OIDC provider)
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    container_name: careerforge-keycloak
+    command: start-dev
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: careerforge
+      KC_DB_PASSWORD: careerforge
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin   # local dev only
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8080:8080"   # admin console + token endpoints
+      - "9000:9000"   # management port (health/metrics)
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - careerforge
+
+  # In-memory cache: rate limiting, idempotency keys, distributed locks
+  redis:
+    image: redis:7-alpine
+    container_name: careerforge-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - careerforge
+
+volumes:
+  postgres_data:
+
+networks:
+  careerforge:
+    driver: bridge

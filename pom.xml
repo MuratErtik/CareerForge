@@ -24,7 +24,8 @@
     <modules>
         <module>shared/event-contracts</module>
         <module>shared/messaging-common</module>
-<!--        <module>services/profile-service</module>  does not exist right now -->
+        <module>services/config-server</module>
+        <!--        <module>services/profile-service</module>  does not exist right now -->
     </modules>
 
     <!-- Centralized version properties -->
