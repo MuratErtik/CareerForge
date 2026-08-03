@@ -25,6 +25,8 @@
         <module>shared/event-contracts</module>
         <module>shared/messaging-common</module>
         <module>services/config-server</module>
+        <module>services/api-gateway</module>
+
         <!--        <module>services/profile-service</module>  does not exist right now -->
     </modules>
 
